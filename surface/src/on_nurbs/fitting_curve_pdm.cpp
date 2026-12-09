@@ -286,11 +286,11 @@ FittingCurve::getElementVector (const ON_NurbsCurve &nurbs)
   std::vector<double> result;
 
   int idx_min = 0;
-  int idx_max = nurbs.m_knot_capacity - 1;
+  int idx_max = nurbs.KnotCapacity () - 1;
   if (nurbs.IsClosed ())
   {
     idx_min = nurbs.m_order - 2;
-    idx_max = nurbs.m_knot_capacity - nurbs.m_order + 1;
+    idx_max = nurbs.KnotCapacity () - nurbs.m_order + 1;
   }
 
   const double* knotsU = nurbs.Knot ();

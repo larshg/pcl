@@ -146,17 +146,15 @@ main (int argc, char *argv[])
   if ( fit.m_nurbs.IsValid() )
   {
     ONX_Model model;
-    ONX_Model_Object& surf = model.m_object_table.AppendNew();
-    surf.m_object = new ON_NurbsSurface(fit.m_nurbs);
-    surf.m_bDeleteObject = true;
-    surf.m_attributes.m_layer_index = 1;
-    surf.m_attributes.m_name = "surface";
+    ON_3dmObjectAttributes surf_attr;
+    surf_attr.m_layer_index = 1;
+    surf_attr.m_name = "surface";
+    model.AddModelGeometryComponent(&fit.m_nurbs, &surf_attr);
 
-    ONX_Model_Object& curv = model.m_object_table.AppendNew();
-    curv.m_object = new ON_NurbsCurve(curve_fit.m_nurbs);
-    curv.m_bDeleteObject = true;
-    curv.m_attributes.m_layer_index = 2;
-    curv.m_attributes.m_name = "trimming curve";
+    ON_3dmObjectAttributes curv_attr;
+    curv_attr.m_layer_index = 2;
+    curv_attr.m_name = "trimming curve";
+    model.AddModelGeometryComponent(&curve_fit.m_nurbs, &curv_attr);
 
     model.Write(file_3dm.c_str());
     printf("  model saved: %s\n", file_3dm.c_str());

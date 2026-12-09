@@ -39,7 +39,7 @@
 
 #include <pcl/surface/on_nurbs/nurbs_data.h>
 
-#include <pcl/surface/3rdparty/opennurbs/opennurbs.h>
+#include <opennurbs.h>
 
 #undef Success
 

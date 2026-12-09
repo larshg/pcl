@@ -36,13 +36,22 @@ main (int argc, char *argv[])
 //  ON_TextLog out;
 //  on_model.Dump(out);
 
-  if(on_model.m_object_table.Count()==0)
+  ONX_ModelComponentIterator it(on_model, ON_ModelComponent::Type::ModelGeometry);
+  std::vector<const ON_Object*> objects;
+  for (const ON_ModelComponent* mc = it.FirstComponent(); mc != nullptr; mc = it.NextComponent())
+  {
+    const auto* mgc = ON_ModelGeometryComponent::Cast(mc);
+    if (mgc != nullptr)
+      objects.push_back(mgc->Geometry(nullptr));
+  }
+
+  if(objects.empty())
   {
     std::cout << "3dm file does not contain any objects: " << file_3dm << std::endl;
     return -1;
   }
 
-  const ON_Object* on_object = on_model.m_object_table[0].m_object;
+  const ON_Object* on_object = objects[0];
   if(on_object==nullptr)
   {
     std::cout << "object[0] not valid." << std::endl;
@@ -59,7 +68,7 @@ main (int argc, char *argv[])
 
   pcl::PolygonMesh mesh;
   std::string mesh_id = "mesh_nurbs";
-  if(on_model.m_object_table.Count()==1)
+  if(objects.size()==1)
   {
     std::cout << "3dm file does not contain a trimming curve: " << file_3dm << std::endl;
 
@@ -68,7 +77,7 @@ main (int argc, char *argv[])
   }
   else
   {
-    on_object = on_model.m_object_table[1].m_object;
+    on_object = objects[1];
     if(on_object==nullptr)
     {
       std::cout << "object[1] not valid." << std::endl;

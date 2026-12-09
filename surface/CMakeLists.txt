@@ -49,33 +49,39 @@ endif()
 
 set(BUILD_surface_on_nurbs 0 CACHE BOOL "Fitting NURBS to point-clouds using openNURBS")
 if(BUILD_surface_on_nurbs)
-  # Add the GCC exclusive rules for -Werror only for 3rd party OpenNURBS compile
-  # -Wno-error = (deprecated-declarations, class-memaccess, deprecated-copy, uninitialized, parentheses)
-  # Note: class-memaccess warning added exactly in GCC 8.0, see here: https://www.gnu.org/software/gcc/gcc-8/changes.html
-  #       deprecated-copy warning added exactly in GCC 9.1, see here: https://www.gnu.org/software/gcc/gcc-9/changes.html
-  #       Since GCC8 and GCC9 are still widely-used, compile version check is required for the two options.
-  if(CMAKE_COMPILER_IS_GNUCXX)
-    add_compile_options("-Wno-error=deprecated-declarations" "-Wno-error=uninitialized" "-Wno-error=parentheses")
-    if (CMAKE_CXX_COMPILER_VERSION VERSION_GREATER 8.0)
-      add_compile_options("-Wno-error=class-memaccess")
-    endif()
-    if (CMAKE_CXX_COMPILER_VERSION VERSION_GREATER 9.1)
-      add_compile_options("-Wno-error=deprecated-copy")
-    endif()
-  elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-    include(CheckCXXCompilerFlag)
-    check_cxx_compiler_flag("-Wnontrivial-memcall" HAVE_NONTRIVIAL_MEMCALL)
-    if(HAVE_NONTRIVIAL_MEMCALL)
-      add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-Wno-error=nontrivial-memcall>)
+  include(FetchContent)
+  set(OPENNURBS_BUILD_STATIC ON CACHE BOOL "Build OpenNURBS as a static library" FORCE)
+  set(BUILD_TESTING OFF CACHE BOOL "Build OpenNURBS tests" FORCE)
+  FetchContent_Declare(
+    opennurbs
+    GIT_REPOSITORY https://github.com/mcneel/opennurbs.git
+    GIT_TAG        v9.2.26342.13001
+    GIT_SHALLOW    TRUE
+    SYSTEM
+  )
+  FetchContent_MakeAvailable(opennurbs)
+
+  if(APPLE)
+    set_target_properties(OpenNURBS PROPERTIES FRAMEWORK FALSE)
+  endif()
+  if(MSVC)
+    set(_opennurbs_natvis "${opennurbs_SOURCE_DIR}/../rhino4/SDK/Visualizers/opennurbs.natvis")
+    if(NOT EXISTS "${_opennurbs_natvis}")
+      get_target_property(_on_sources OpenNURBS SOURCES)
+      if(_on_sources)
+        list(FILTER _on_sources EXCLUDE REGEX "opennurbs\\.natvis$")
+        set_target_properties(OpenNURBS PROPERTIES SOURCES "${_on_sources}")
+      endif()
+      get_target_property(_on_link_opts OpenNURBS LINK_OPTIONS)
+      if(_on_link_opts)
+        list(FILTER _on_link_opts EXCLUDE REGEX "opennurbs\\.natvis")
+        set_target_properties(OpenNURBS PROPERTIES LINK_OPTIONS "${_on_link_opts}")
+      endif()
     endif()
   endif()
-  
-  include(src/3rdparty/opennurbs/openNURBS.cmake)
+
   include(src/on_nurbs/on_nurbs.cmake)
-  
-  find_package(ZLIB REQUIRED)
-  list(APPEND SUBSYS_EXT_DEPS zlib)
-  list(APPEND ON_NURBS_LIBRARIES ZLIB::ZLIB)
+  list(APPEND ON_NURBS_LIBRARIES OpenNURBS)
 endif()
 
 set(POISSON_INCLUDES
@@ -131,7 +137,6 @@ set(srcs
   src/poisson.cpp
   ${HULL_SOURCES}
   ${POISSON_SOURCES}
-  ${OPENNURBS_SOURCES}
   ${ON_NURBS_SOURCES}
 )
 
@@ -172,7 +177,7 @@ set(impl_incs
 )
 
 set(LIB_NAME "pcl_${SUBSYS_NAME}")
-PCL_ADD_LIBRARY(${LIB_NAME} COMPONENT ${SUBSYS_NAME} SOURCES ${srcs} ${incs} ${impl_incs} ${VTK_SMOOTHING_INCLUDES} ${POISSON_INCLUDES} ${OPENNURBS_INCLUDES} ${ON_NURBS_INCLUDES})
+PCL_ADD_LIBRARY(${LIB_NAME} COMPONENT ${SUBSYS_NAME} SOURCES ${srcs} ${incs} ${impl_incs} ${VTK_SMOOTHING_INCLUDES} ${POISSON_INCLUDES} ${ON_NURBS_INCLUDES})
 
 target_link_libraries("${LIB_NAME}" pcl_common pcl_search pcl_octree ${ON_NURBS_LIBRARIES})
 
@@ -207,7 +212,6 @@ PCL_ADD_INCLUDES("${SUBSYS_NAME}" "${SUBSYS_NAME}/impl" ${impl_incs})
 
 if(BUILD_surface_on_nurbs)
   add_definitions(-DUNICODE -D_UNICODE)
-  PCL_ADD_INCLUDES("${SUBSYS_NAME}" "${SUBSYS_NAME}/3rdparty/opennurbs" ${OPENNURBS_INCLUDES})
   PCL_ADD_INCLUDES("${SUBSYS_NAME}" "${SUBSYS_NAME}/on_nurbs" ${ON_NURBS_INCLUDES})
 endif()
 

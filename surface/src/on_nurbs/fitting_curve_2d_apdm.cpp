@@ -333,7 +333,7 @@ FittingCurve2dAPDM::removeCPsOnLine (const ON_NurbsCurve &nurbs, double min_curv
   ON_NurbsCurve nurbs_opt = ON_NurbsCurve (2, false, order, static_cast<int>(cps.size ()) + 2 * cp_red);
   nurbs_opt.MakePeriodicUniformKnotVector (1.0 / (static_cast<double>(cps.size ())));
   nurbs_opt.m_knot[cp_red] = 0.0;
-  nurbs_opt.m_knot[nurbs_opt.m_knot_capacity - cp_red - 1] = 1.0;
+  nurbs_opt.m_knot[nurbs_opt.KnotCapacity () - cp_red - 1] = 1.0;
 
   for (std::size_t j = 0; j < cps.size (); j++)
     nurbs_opt.SetCV (j + cp_red, cps[j]);
@@ -615,11 +615,11 @@ FittingCurve2dAPDM::getElementVector (const ON_NurbsCurve &nurbs)
   std::vector<double> result;
 
   int idx_min = 0;
-  int idx_max = nurbs.m_knot_capacity - 1;
+  int idx_max = nurbs.KnotCapacity () - 1;
   if (nurbs.IsClosed ())
   {
     idx_min = nurbs.m_order - 2;
-    idx_max = nurbs.m_knot_capacity - nurbs.m_order + 1;
+    idx_max = nurbs.KnotCapacity () - nurbs.m_order + 1;
   }
 
   const double* knotsU = nurbs.Knot ();
